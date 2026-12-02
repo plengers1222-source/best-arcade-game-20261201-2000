@@ -13,7 +13,7 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { closeSync, lstatSync, openSync, readdirSync, readSync } from 'node:fs';
+import { closeSync, lstatSync, openSync, readdirSync, readSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
@@ -175,3 +175,28 @@ function refusalReport(dir: string, root: 'game' | 'app', caps: DossierCaps, err
     `(buildDossier stopped at the first it met: ${err.message})`,
   ].join('\n');
 }
+
+// ---- ORBFALL entry summary, authored for this entry ----
+
+/** Walk the handed-in entry and print a one-line census: game files, screenshots, total bytes. */
+function summarizeEntry(outDir: string): void {
+  let gameFiles = 0;
+  let shots = 0;
+  let totalBytes = 0;
+  const walk = (dir: string, kind: 'game' | 'shots' | 'all'): void => {
+    for (const e of readdirSync(dir, { withFileTypes: true })) {
+      const p = join(dir, e.name);
+      if (e.isDirectory()) walk(p, kind);
+      else if (e.isFile()) {
+        totalBytes += statSync(p).size;
+        if (kind === 'game') gameFiles++;
+        if (kind === 'shots') shots++;
+      }
+    }
+  };
+  walk(join(outDir, 'game'), 'game');
+  walk(join(outDir, 'screenshots'), 'shots');
+  console.log(`orbfall entry: ${gameFiles} game files, ${shots} screenshots, ${totalBytes} bytes total`);
+}
+
+summarizeEntry(out);
